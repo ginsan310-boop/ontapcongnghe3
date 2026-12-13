@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trò Chơi Ôn Tập Công Nghệ Lớp 3 - Học Kì 1</title>
+    <!-- Tải Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tải Font chữ thân thiện với học sinh tiểu học -->
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+    <!-- Tải Tone.js để tạo hiệu ứng âm thanh sinh động -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #fef3c7 100%);
+            min-height: 100vh;
+        }
+        .card-shadow {
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+        .btn-bounce {
+            transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.2s;
+        }
+        .btn-bounce:active {
+            transform: scale(0.96);
+        }
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.9); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+        .animate-pop {
+            animation: popIn 0.3s ease-out forwards;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 10px; }
+    </style>
+</head>
+<body class="text-slate-800 flex flex-col justify-between p-2 sm:p-4 md:p-6">
+
+    <!-- Header & Thanh Điểm Số -->
+    <header class="max-w-4xl w-full mx-auto bg-white/90 backdrop-blur-md rounded-2xl p-4 mb-4 card-shadow border-b-4 border-sky-400 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+            <div class="w-12 h-12 bg-gradient-to-tr from-sky-500 to-indigo-500 rounded-xl flex items-center justify-center text-white text-2xl shadow-md">
+                🚀
+            </div>
+            <div>
+                <h1 class="text-lg sm:text-xl md:text-2xl font-bold text-sky-900">CHINH PHỤC CÔNG NGHỆ 3</h1>
+                <p class="text-xs sm:text-sm text-slate-500 font-semibold">Ôn tập Học kì 1 (Theo đề cương chuẩn)</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+            <button id="soundToggle" onclick="toggleSound()" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm flex items-center gap-1 btn-bounce" title="Bật/Tắt âm thanh">
+                <span id="soundIcon">🔊</span>
+            </button>
+            <div class="bg-amber-100 border-2 border-amber-400 px-4 py-1.5 rounded-xl flex items-center gap-2">
+                <span class="text-xl">⭐</span>
+                <div>
+                    <div class="text-[10px] uppercase font-bold text-amber-700 leading-none">Điểm số</div>
+                    <div id="totalScoreDisplay" class="text-lg font-extrabold text-amber-900 leading-tight">0</div>
+                </div>
+            </div>
+            <button onclick="showMenu()" id="homeBtn" class="hidden px-3 py-2 bg-sky-100 hover:bg-sky-200 text-sky-800 font-bold rounded-xl text-sm btn-bounce">
+                🏠 Bản đồ
+            </button>
+        </div>
+    </header>
+
+    <!-- Khu Vực Nội Dung Chính -->
+    <main id="appContainer" class="max-w-4xl w-full mx-auto flex-grow flex flex-col justify-center">
+        <!-- Nội dung các màn chơi sẽ được render bằng JS tại đây -->
+    </main>
+
+    <!-- Hộp thoại thông báo tùy chỉnh (Thay thế alert) -->
+    <div id="toastModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 text-center card-shadow animate-pop border-4 border-sky-300">
+            <div id="toastIcon" class="text-5xl mb-3">🎉</div>
+            <h3 id="toastTitle" class="text-xl font-bold text-slate-800 mb-2">Thông báo</h3>
+            <p id="toastMessage" class="text-slate-600 mb-6 font-medium leading-relaxed"></p>
+            <button onclick="closeToast()" class="w-full py-3 bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white font-bold rounded-xl shadow-lg btn-bounce text-lg">
+                Tiếp tục nào!
+            </button>
+        </div>
+    </div>
+
+    <footer class="max-w-4xl w-full mx-auto text-center text-xs text-slate-500 mt-6 pb-2 font-medium">
+        Chúc các em học sinh lớp 3 ôn tập thật vui và đạt điểm 10 môn Công nghệ! 🌟
+    </footer>
+
+    <script>
+        // ================= QUẢN LÝ ÂM THANH (TONE.JS) =================
+        let soundEnabled = true;
+        let synth = null;
+
+        function initAudio() {
+            if (!synth && window.Tone) {
+                synth = new Tone.PolySynth(Tone.Synth).toDestination();
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('soundIcon').innerText = soundEnabled ? '🔊' : '🔇';
+        }
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                if (Tone.context.state !== 'running') Tone.start();
+                const now = Tone.now();
+                if (type === 'correct') {
+                    synth.triggerAttackRelease(["C5", "E5", "G5"], "8n", now);
+                } else if (type === 'wrong') {
+                    synth.triggerAttackRelease(["E3", "Eb3"], "8n", now);
+                } else if (type === 'click') {
+                    synth.triggerAttackRelease("G4", "32n", now);
+                } else if (type === 'win') {
+                    synth.triggerAttackRelease(["C5", "E5", "G5", "C6"], "4n", now);
+                }
+            } catch (e) { /* Bỏ qua lỗi audio nếu trình duyệt chặn */ }
+        }
+
+        // ================= HỆ THỐNG THÔNG BÁO =================
+        function showToast(icon, title, message, callback = null) {
+            document.getElementById('toastIcon').innerText = icon;
+            document.getElementById('toastTitle').innerText = title;
+            document.getElementById('toastMessage').innerHTML = message;
+            const modal = document.getElementById('toastModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            window.currentToastCallback = callback;
+        }
+
+        function closeToast() {
+            playSound('click');
+            const modal = document.getElementById('toastModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            if (window.currentToastCallback) {
+                const cb = window.currentToastCallback;
+                window.currentToastCallback = null;
+                cb();
+            }
+        }
+
+        // ================= DỮ LIỆU ĐỀ CƯƠNG (GIỮ NGUYÊN NỘI DUNG) =================
+        const gameState = {
+            scores: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+            completed: { 1: false, 2: false, 3: false, 4: false, 5: false }
+        };
+
+        function updateTotalScore() {
+            const total = Object.values(gameState.scores).reduce((a, b) => a + b, 0);
+            document.getElementById('totalScoreDisplay').innerText = total;
+        }
+
+        // Dữ liệu Phần 1: 15 câu trắc nghiệm
+        const part1Questions = [
+            { q: "Câu 1: Những đối tượng nào sau đây là đối tượng tự nhiên?", options: ["A. Hòn đảo", "B. Điện thoại", "C. Tàu hỏa", "D. Nón"], ans: 0 },
+            { q: "Câu 2: Những vật nào sau đây là sản phẩm công nghệ?", options: ["A. Mặt trăng, sa mạc", "B. Bầu trời", "C. Máy bay, xe đạp", "D. Hang động"], ans: 2 },
+            { q: "Câu 3: Theo em, tác dụng của lò vi sóng là gì?", options: ["A. Làm nóng thức ăn", "B. Làm mát căn phòng", "C. Chiếu những bộ phim hay", "D. Chiếu sáng"], ans: 0 },
+            { q: "Câu 4: Các bộ phận chính của đèn học thường bao gồm:", options: ["A. Bóng đèn, chụp (chao) đèn, công tắc đèn, thân đèn, dây nguồn và đế đèn.", "B. Bóng đèn, chụp (chao) đèn, dây đèn, thân đèn, dây nguồn và đế đèn.", "C. Bóng sợi đốt, chụp (chao) đèn, công tắc đèn, thân đèn, dây nguồn.", "D. Tuốc năng, các nút điều khiển."], ans: 0 },
+            { q: "Câu 5: Em hãy cho biết việc làm nào là không nên làm khi sử dụng đèn học?", options: ["A. Đặt đèn ở vị trí phù hợp.", "B. Tắt đèn khi không sử dụng.", "C. Điều chỉnh độ cao độ sáng và hướng chiếu sáng của đèn.", "D. Tắt đèn bằng cách giật dây nguồn."], ans: 3 },
+            { q: "Câu 6: Khi ánh sáng của đèn học nhấp nháy hoặc không sáng rõ em cần làm gì?", options: ["A. Tiếp tục sử dụng", "B. Tắt đèn đi và không sử dụng nữa", "C. Báo với người lớn trong gia đình", "D. Ba ý A, B, C đều sai"], ans: 2 },
+            { q: "Câu 7: Sử dụng đèn học theo các bước sau:", options: ["A. Bật đèn, điều chỉnh độ sáng và hướng chiếu sáng của đèn học; đặt đèn ở vị trí phù hợp; tắt đèn khi không sử dụng.", "B. Đặt đèn ở vị trí phù hợp; bật đèn; điều chỉnh độ sáng và hướng chiếu sáng của đèn học; tắt đèn khi không sử dụng.", "C. Bật đèn, điều chỉnh độ sáng và hướng chiếu sáng của đèn học; tắt đèn khi không sử dụng."], ans: 1 },
+            { q: "Câu 8: Tác dụng của quạt điện là:", options: ["A. Sưởi ấm", "B. Tạo dựng hình ảnh âm thanh", "C. Giúp bảo vệ mắt", "D. Giúp tạo ra gió, làm mát"], ans: 3 },
+            { q: "Câu 9: Em hãy cho biết đâu là cách sử dụng quạt điện đúng cách?", options: ["A. Đặt quạt chênh vênh trên ghế.", "B. Ngồi gần sát vào quạt.", "C. Điều chỉnh hướng gió.", "D. Cho ngón tay vào lồng quạt khi quạt đang hoạt động."], ans: 2 },
+            { q: "Câu 10: Các bộ phận nào sau đây là bộ phận của quạt điện?", options: ["A. Cạnh quạt, lồng quạt, thân quạt, đèn chiếu sáng.", "B. Cánh quạt, lồng quạt, thân quạt, đế quạt.", "C. Các nút điều khiển, bộ xử lí thông tin.", "D. Nắp chụp đèn."], ans: 1 },
+            { q: "Câu 11: Công dụng máy thu thanh là:", options: ["A. Hóng mát.", "B. Xem phim.", "C. Nghe chương trình phát thanh.", "D. Ghi bài."], ans: 2 },
+            { q: "Câu 12: Em hãy cho biết tên gọi khác của máy thu thanh là gì?", options: ["A. Lò sưởi.", "B. Máy lạnh.", "C. Ra-đi-ô.", "D. Ti vi."], ans: 2 },
+            { q: "Câu 13: Theo em, đài phát thanh là nơi thực hiện nhiệm vụ gì?", options: ["A. Là nơi sản xuất các chương trình phát thanh.", "B. Là nơi phát tín hiệu truyền thanh qua ăng ten.", "C. Cả A và B đều đúng.", "D. Cả A và B đều sai."], ans: 2 },
+            { q: "Câu 14: Khi thấy ổ cắm điện nổ lách tách và xẹt tia lửa điện, em cần:", options: ["A. Rút dây điện ra", "B. Dùng tay nắm phích điện giật ra", "C. Nhờ người lớn hỗ trợ", "D. Đóng cửa và ở trong nhà"], ans: 2 },
+            { q: "Câu 15: Bộ phận nào của quạt điện có tác dụng đỡ động cơ và cánh quạt, có thể điều chỉnh độ cao của quạt?", options: ["A. Cánh quạt.", "B. Thân quạt.", "C. Hộp động cơ.", "D. Đế quạt."], ans: 1 }
+        ];
+
+        // Dữ liệu Phần 2: Đúng - Sai
+        const part2Items = [
+            { id: 'a', text: "a. Tuốc năng là một bộ phận của chiếc quạt điện.", ans: "Đ", explain: "Đúng! Tuốc năng giúp điều chỉnh hướng quay của quạt." },
+            { id: 'b', text: "b. Đài phát thanh còn gọi là ra-đi-ô.", ans: "S", explain: "Sai! Máy thu thanh mới gọi là ra-đi-ô, còn đài phát thanh là nơi sản xuất và phát tín hiệu." },
+            { id: 'c', text: "c. Chụp đèn để bảo vệ bóng đèn, tập trung ánh sáng và chống mỏi mắt.", ans: "Đ", explain: "Đúng!" },
+            { id: 'd', text: "d. Quạt không cánh được chế tạo ra từ năm 2009.", ans: "Đ", explain: "Đúng!" }
+        ];
+
+        // ================= MÀN HÌNH CHÍNH (BẢN ĐỒ 5 PHẦN) =================
+        function showMenu() {
+            document.getElementById('homeBtn').classList.add('hidden');
+            const parts = [
+                { id: 1, title: "Phần 1: Trắc Nghiệm Tốc Độ", desc: "15 câu hỏi chọn đáp án A, B, C, D", icon: "⚡", color: "from-sky-400 to-blue-600", maxScore: 150 },
+                { id: 2, title: "Phần 2: Thử Thách Đúng - Sai", desc: "Phân biệt nhận định Đúng (Đ) hay Sai (S)", icon: "⚖️", color: "from-emerald-400 to-teal-600", maxScore: 40 },
+                { id: 3, title: "Phần 3: Ghép Đôi & Xếp Thứ Tự", desc: "Nối cột A-B và sắp xếp các bước bật Ti vi", icon: "🧩", color: "from-amber-400 to-orange-500", maxScore: 60 },
+                { id: 4, title: "Phần 4: Điền Từ Vào Chỗ Trống", desc: "Hoàn thiện đoạn văn về Đài truyền hình & Ti vi", icon: "✍️", color: "from-purple-400 to-indigo-600", maxScore: 110 },
+                { id: 5, title: "Phần 5: Nhìn Hình & Tình Huống", desc: "Gọi tên 6 bộ phận đèn học & xử lý tình huống", icon: "💡", color: "from-rose-400 to-pink-600", maxScore: 100 }
+            ];
+
+            let html = `
+                <div class="bg-white/95 rounded-3xl p-5 sm:p-8 card-shadow animate-pop">
+                    <div class="text-center mb-6">
+                        <span class="inline-block px-4 py-1 rounded-full bg-sky-100 text-sky-700 font-bold text-xs uppercase tracking-wider mb-2">Bản đồ ôn tập</span>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-800">Chọn Thể Loại Trò Chơi</h2>
+                        <p class="text-slate-500 text-sm sm:text-base mt-1">Hoàn thành cả 5 chặng để trở thành Chuyên gia Công nghệ nhí nhé!</p>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            `;
+
+            parts.forEach(p => {
+                const isDone = gameState.completed[p.id];
+                const score = gameState.scores[p.id];
+                html += `
+                    <div onclick="startPart(${p.id})" class="cursor-pointer group relative bg-slate-50 hover:bg-white rounded-2xl p-4 sm:p-5 border-2 ${isDone ? 'border-emerald-400 bg-emerald-50/30' : 'border-slate-200 hover:border-sky-400'} transition-all duration-200 flex items-center gap-4 shadow-sm hover:shadow-md btn-bounce">
+                        <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br ${p.color} flex items-center justify-center text-3xl text-white shadow-md shrink-0 group-hover:scale-105 transition-transform">
+                            ${p.icon}
+                        </div>
+                        <div class="flex-grow">
+                            <div class="flex items-center justify-between gap-2">
+                                <h3 class="font-bold text-base sm:text-lg text-slate-800 group-hover:text-sky-700">${p.title}</h3>
+                                ${isDone ? '<span class="text-emerald-600 text-lg" title="Đã hoàn thành">✅</span>' : ''}
+                            </div>
+                            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">${p.desc}</p>
+                            <div class="mt-2 flex items-center justify-between">
+                                <span class="text-xs font-bold px-2.5 py-0.5 rounded-lg ${isDone ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">
+                                    Điểm: ${score} / ${p.maxScore}
+                                </span>
+                                <span class="text-xs font-bold text-sky-600 group-hover:translate-x-1 transition-transform">Chơi ngay →</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            html += `
+                    </div>
+                </div>
+            `;
+            document.getElementById('appContainer').innerHTML = html;
+        }
+
+        function startPart(partId) {
+            playSound('click');
+            document.getElementById('homeBtn').classList.remove('hidden');
+            if (partId === 1) renderPart1();
+            else if (partId === 2) renderPart2();
+            else if (partId === 3) renderPart3();
+            else if (partId === 4) renderPart4();
+            else if (partId === 5) renderPart5();
+        }
+
+        // ================= PHẦN 1: TRẮC NGHIỆM TỐC ĐỘ =================
+        let p1Index = 0;
+        let p1Score = 0;
+        let p1Answered = false;
+
+        function renderPart1() {
+            p1Index = 0;
+            p1Score = 0;
+            renderPart1Question();
+        }
+
+        function renderPart1Question() {
+            p1Answered = false;
+            const item = part1Questions[p1Index];
+            const progress = ((p1Index) / part1Questions.length) * 100;
+
+            let html = `
+                <div class="bg-white rounded-3xl p-5 sm:p-8 card-shadow animate-pop">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="px-3 py-1 bg-sky-100 text-sky-800 font-bold rounded-xl text-sm">⚡ Phần 1: Trắc nghiệm</span>
+                        <span class="font-bold text-slate-600 text-sm">Câu ${p1Index + 1} / ${part1Questions.length}</span>
+                    </div>
+                    <div class="w-full bg-slate-100 h-2.5 rounded-full mb-6 overflow-hidden">
+                        <div class="bg-sky-500 h-full transition-all duration-300" style="width: ${progress}%"></div>
+                    </div>
+
+                    <h3 class="text-lg sm:text-xl font-bold text-slate-800 mb-6 leading-relaxed">${item.q}</h3>
+
+                    <div class="space-y-3" id="p1Options">
+            `;
+
+            item.options.forEach((opt, idx) => {
+                html += `
+                    <button onclick="selectPart1Option(${idx})" id="p1-opt-${idx}" class="w-full text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-sky-400 hover:bg-sky-50 font-semibold text-slate-700 transition-all flex items-center justify-between btn-bounce text-sm sm:text-base">
+                        <span>${opt}</span>
+                        <span id="p1-icon-${idx}" class="text-xl"></span>
+                    </button>
+                `;
+            });
+
+            html += `
+                    </div>
+                    <div id="p1NextArea" class="mt-6 hidden flex justify-end">
+                        <button onclick="nextPart1Question()" class="px-6 py-3 bg-gradient-to-r from-sky-500 to-blue-600 text-white font-bold rounded-xl shadow-md btn-bounce">
+                            ${p1Index < part1Questions.length - 1 ? 'Câu tiếp theo →' : 'Hoàn thành Phần 1 🎉'}
+                        </button>
+                    </div>
+                </div>
+            `;
+            document.getElementById('appContainer').innerHTML = html;
+        }
+
+        function selectPart1Option(selectedIdx) {
+            if (p1Answered) return;
+            p1Answered = true;
+            const item = part1Questions[p1Index];
+            const isCorrect = selectedIdx === item.ans;
+
+            if (isCorrect) {
+                playSound('correct');
+                p1Score += 10;
+                const btn = document.getElementById(`p1-opt-${selectedIdx}`);
+                btn.classList.remove('border-slate-200', 'hover:border-sky-400', 'hover:bg-sky-50');
+                btn.classList.add('border-emerald-500', 'bg-emerald-50', 'text-emerald-900');
+                document.getElementById(`p1-icon-${selectedIdx}`).innerText = '✅';
+            } else {
+                playSound('wrong');
+                const wrongBtn = document.getElementById(`p1-opt-${selectedIdx}`);
+                wrongBtn.classList.remove('border-slate-200');
+                wrongBtn.classList.add('border-rose-500', 'bg-rose-50', 'text-rose-900');
+                document.getElementById(`p1-icon-${selectedIdx}`).innerText = '❌';
+
+                const rightBtn = document.getElementById(`p1-opt-${item.ans}`);
+                rightBtn.classList.remove('border-slate-200');
+                rightBtn.classList.add('border-emerald-500', 'bg-emerald-50', 'text-emerald-900');
+                document.getElementById(`p1-icon-${item.ans}`).innerText = '✅';
+            }
+
+            document.getElementById('p1NextArea').classList.remove('hidden');
+        }
+
+        function nextPart1Question() {
+            playSound('click');
+            p1Index++;
+            if (p1Index < part1Questions.length) {
+                renderPart1Question();
+            } else {
+                gameState.scores[1] = Math.max(gameState.scores[1], p1Score);
+                gameState.completed[1] = true;
+                updateTotalScore();
+                playSound('win');
+                showToast('🏆', 'Hoàn thành Phần 1!', `Em đã trả lời đúng <b>${p1Score / 10}/${part1Questions.length}</b> câu và đạt <b>${p1Score} điểm</b>!`, showMenu);
+            }
+        }
+
+        // ================= PHẦN 2: THỬ THÁCH ĐÚNG - SAI =================
+        let p2Choices = {};
+
+        function renderPart2() {
+            p2Choices = {};
+            let html = `
+                <div class="bg-white rounded-3xl p-5 sm:p-8 card-shadow animate-pop">
+                    <div class="flex items-center justify-between mb-4">
+                        <span class="px-3 py-1 bg-emerald-100 text-emerald-800 font-bold rounded-xl text-sm">⚖️ Phần 2: Đúng - Sai</span>
+                        <span class="text-xs sm:text-sm font-bold text-slate-500">Chọn Đ hoặc S cho mỗi câu</span>
+                    </div>
+                    <h3 class="text-lg sm:text-xl font-bold text-slate-800 mb-5">Câu 17: Đúng chọn Đ, sai chọn S vào ô trống:</h3>
+
+                    <div class="space-y-4">
+            `;
+
+            part2Items.forEach(item => {
+                html += `
+                    <div id="p2-row-${item.id}" class="p-4 rounded-2xl border-2 border-slate-200 bg-slate-50 transition-all">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <p class="font-semibold text-slate-800 text-sm sm:text-base">${item.text}</p>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <button onclick="choosePart2('${item.id}', 'Đ')" id="btn-${item.id}-Đ" class="w-12 h-11 rounded-xl border-2 border-slate-300 bg-white font-extrabold text-slate-700 hover:border-emerald-500 btn-bounce">Đ</button>
+                                <button onclick="choosePart2('${item.id}', 'S')" id="btn-${item.id}-S" class="w-12 h-11 rounded-xl border-2 border-slate-300 bg-white font-extrabold text-slate-700 hover:border-rose-500 btn-bounce">S</button>
+                            </div>
+                        </div>
+                        <div id="p2-feedback-${item.id}" class="hidden mt-2 text-xs sm:text-sm font-bold"></div>
+                    </div>
+                `;
+            });
+
+            html += `
+                    </div>
+                    <div class="mt-6 flex justify-end gap-3">
+                        <button id="p2SubmitBtn" onclick="checkPart2()" class="px-6 py-3 bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold rounded-xl shadow-md btn-bounce">
+                            Kiểm tra đáp án ✨
+                        </button>
+                        <button id="p2DoneBtn" onclick="showMenu()" class="hidden px-6 py-3 bg-sky-600 text-white font-bold rounded-xl shadow-md btn-bounce">
+                            Quay lại Bản đồ 🏠
+                        </button>
+                    </div>
+                </div>
+            `;
+            document.getElementById('appContainer').innerHTML = html;
+        }
+
+        function choosePart2(id, val) {
+            playSound('click');
+            p2Choices[id] = val;
+            ['Đ', 'S'].forEach(opt => {
+                const btn = document.getElementById(`btn-${id}-${opt}`);
+                if (opt === val) {
+                    btn.classList.remove('bg-white', 'border-slate-300', 'text-slate-700');
+                    btn.classList.add(val === 'Đ' ? 'bg-emerald-500' : 'bg-rose-500', 'text-white', 'border-transparent');
+                } else {
+                    btn.classList.add('bg-white', 'border-slate-300', 'text-slate-700');
+                    btn.classList.remove('bg-emerald-500', 'bg-rose-500', 'text-white', 'border-transparent');
+                }
+            });
+        }
+
+        function checkPart2() {
+            if (Object.keys(p2Choices).length < part2Items.length) {
+                showToast('⚠️', 'Chưa chọn xong!', 'Em hãy chọn đầy đủ <b>Đ</b> hoặc <b>S</b> cho cả 4 ý a, b, c, d nhé!');
+                return;
+            }
+            let score = 0;
+            part2Items.forEach(item => {
+                const row = document.getElementById(`p2-row-${item.id}`);
+                const fb = document.getElementById(`p2-feedback-${item.id}`);
+                fb.classList.remove('hidden');
+                if (p2Choices[item.id] === item.ans) {
+                    score += 10;
+                    row.classList.add('border-emerald-400', 'bg-emerald-50');
+                    fb.className = 'mt-2 text-xs sm:text-sm font-bold text-emerald-700';
+                    fb.innerText = `✅ Chính xác! ${item.explain}`;
+                } else {
+                    row.classList.add('border-rose-400', 'bg-rose-50');
+                    fb.className = 'mt-2 text-xs sm:text-sm font-bold text-rose-700';
+                    fb.innerText = `❌ Chưa đúng rồi! Đáp án là ${item.ans}. (${item.explain})`;
+                }
+            });
+
+            gameState.scores[2] = Math.max(gameState.scores[2], score);
+            gameState.completed[2] = true;
+            updateTotalScore();
+            playSound(score === 40 ? 'win' : 'correct');
+            document.getElementById('p2SubmitBtn').classList.add('hidden');
+            document.getElementById('p2DoneBtn').classList.remove('hidden');
+        }
+
+        // ================= PHẦN 3: GHÉP ĐÔI & SẮP XẾP THỨ TỰ =================
+        function renderPart3() {
+            const html = `
+                <div class="bg-white rounded-3xl p-5 sm:p-8 card-shadow animate-pop space-y-8">
+                    <div class="flex items-center justify-between">
+                        <span class="px-3 py-1 bg-amber-100 text-amber-800 font-bold rounded-xl text-sm">🧩 Phần 3: Ghép Đôi & Xếp Thứ Tự</span>
+                    </div>
+
+                    <!-- Bài 1: Nối cột A và B -->
+                    <div class="bg-amber-50/60 p-4 sm:p-5 rounded-2xl border-2 border-amber-200">
+                        <h3 class="font-bold text-base sm:text-lg text-slate-800 mb-3">Câu 19: Hãy nối thông tin ở cột A với thông tin ở cột B cho phù hợp:</h3>
+                        <div class="space-y-4">
+                            <div class="bg-white p-3.5 rounded-xl border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                                <span class="font-bold text-sky-800 text-base shrink-0">1. Máy thu hình</span>
+                                <select id="match-1" class="w-full md:w-2/3 p-2.5 rounded-xl border-2 border-slate-300 font-medium text-sm bg-slate-50 focus:border-amber-500 outline-none">
+                                    <option value="">-- Chọn thông tin cột B --</option>
+                                    <option value="a">Là nơi sản xuất các chương trình truyền hình, phát tín hiệu truyền hình qua ăng tên hoặc truyền qua cáp truyền hình.</option>
+                                    <option value="b">Thu tín hiệu truyền hình, phát hình ảnh trên màn hình và âm thanh ra loa.</option>
+                                </select>
+                            </div>
+                            <div class="bg-white p-3.5 rounded-xl border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                                <span class="font-bold text-sky-800 text-base shrink-0">2. Đài truyền hình</span>
+                                <select id="match-2" class="w-full md:w-2/3 p-2.5 rounded-xl border-2 border-slate-300 font-medium text-sm bg-slate-50 focus:border-amber-500 outline-none">
+                                    <option value="">-- Chọn thông tin cột B --</option>
+                                    <option value="a">Là nơi sản xuất các chương trình truyền hình, phát tín hiệu truyền hình qua ăng tên hoặc truyền qua cáp truyền hình.</option>
+                                    <option value="b">Thu tín hiệu truyền hình, phát hình ảnh trên màn hình và âm thanh ra loa.</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div id="p3-fb-1" class="hidden mt-3 text-sm font-bold"></div>
+                    </div>
+
+                    <!-- Bài 2: Sắp xếp thứ tự sử dụng ti vi -->
+                    <div class="bg-sky-50/60 p-4 sm:p-5 rounded-2xl border-2 border-sky-200">
+                        <h3 class="font-bold text-base sm:text-lg text-slate-800 mb-3">Câu 20: Chọn số thứ tự (1, 2, 3, 4) cho đúng các bước sử dụng ti vi:</h3>
+                        <div class="space-y-3">
+                            <div class="bg-white p-3 rounded-xl border border-slate-200 flex items-center gap-3">
+                                <select id="order-1" class="p-2 rounded-lg border-2 border-sky-300 font-bold text-sky-800 bg-sky-50">
+                                    <option value="">Bước ?</option>
+                                    <option value="1">Bước 1</option>
+                                    <option value="2">Bước 2</option>
+                                    <option value="3">Bước 3</option>
+                                    <option value="4">Bước 4</option>
+                                </select>
+                                <span class="font-semibold text-sm sm:text-base">Điều chỉnh kênh – sử dụng nút 3</span>
+                            </div>
+                            <div class="bg-white p-3 rounded-xl border border-slate-200 flex items-center gap-3">
+                                <select id="order-2" class="p-2 rounded-lg border-2 border-sky-300 font-bold text-sky-800 bg-sky-50">
+                                    <option value="">Bước ?</option>
+                                    <option value="1">Bước 1</option>
+                                    <option value="2">Bước 2</option>
+                                    <option value="3">Bước 3</option>
+                                    <option value="4">Bước 4</option>
+                                </select>
+                                <span class="font-semibold text-sm sm:text-base">Bật ti vi – sử dụng nút 1</span>
+                            </div>
+                            <div class="bg-white p-3 rounded-xl border border-slate-200 flex items-center gap-3">
+                                <select id="order-3" class="p-2 rounded-lg border-2 border-sky-300 font-bold text-sky-800 bg-sky-50">
+                                    <option value="">Bước ?</option>
+                                    <option value="1">Bước 1</option>
+                                    <option value="2">Bước 2</option>
+                                    <option value="3">Bước 3</option>
+                                    <option value="4">Bước 4</option>
+                                </select>
+                                <span class="font-semibold text-sm sm:text-base">Tắt ti vi khi không sử dụng – sử dụng nút 1</span>
+                            </div>
+                            <div class="bg-white p-3 rounded-xl border border-slate-200 flex items-center gap-3">
+                                <select id="order-4" class="p-2 rounded-lg border-2 border-sky-300 font-bold text-sky-800 bg-sky-50">
+                                    <option value="">Bước ?</option>
+                                    <option value="1">Bước 1</option>
+                                    <option value="2">Bước 2</option>
+                                    <option value="3">Bước 3</option>
+                                    <option value="4">Bước 4</option>
+                                </select>
+                                <span class="font-semibold text-sm sm:text-base">Điều chỉnh âm lượng – sử dụng nút 2</span>
+                            </div>
+                        </div>
+                        <div id="p3-fb-2" class="hidden mt-3 text-sm font-bold"></div>
+                    </div>
+
+                    <div class="flex justify-end gap-3">
+                        <button id="p3SubmitBtn" onclick="checkPart3()" class="px-6 py-3 bg-gradient-to-r from-amber-500 to-orange-500 text-white font-bold rounded-xl shadow-md btn-bounce">
+                            Chấm điểm Phần 3 ✨
+                        </button>
+                        <button id="p3DoneBtn" onclick="showMenu()" class="hidden px-6 py-3 bg-sky-600 text-white font-bold rounded-xl shadow-md btn-bounce">
+                            Quay lại Bản đồ 🏠
+                        </button>
+                    </div>
+                </div>
+            `;
+            document.getElementById('appContainer').innerHTML = html;
+        }
+
+        function checkPart3() {
+            const m1 = document.getElementById('match-1').value;
+            const m2 = document.getElementById('match-2').value;
+            const o1 = document.getElementById('order-1').value;
+            const o2 = document.getElementById('order-2').value;
+            const o3 = document.getElementById('order-3').value;
+            const o4 = document.getElementById('order-4').value;
+
+            if (!m1 || !m2 || !o1 || !o2 || !o3 || !o4) {
+                showToast('⚠️', 'Thiếu lựa chọn!', 'Em hãy chọn đầy đủ đáp án cho cả Câu 19 và Câu 20 nhé!');
+                return;
+            }
+
+            let score = 0;
+            const fb1 = document.getElementById('p3-fb-1');
+            fb1.classList.remove('hidden');
+            if (m1 === 'b' && m2 === 'a') {
+                score += 20;
+                fb1.className = 'mt-3 text-sm font-bold text-emerald-700';
+                fb1.innerText = '✅ Tuyệt vời! Em đã nối chính xác cả hai thiết bị.';
+            } else {
+                fb1.className = 'mt-3 text-sm font-bold text-rose-700';
+                fb1.innerText = '❌ Chưa đúng! Máy thu hình thu tín hiệu phát ra màn hình/loa; Đài truyền hình sản xuất và phát tín hiệu.';
+            }
+
+            const fb2 = document.getElementById('p3-fb-2');
+            fb2.classList.remove('hidden');
+            // Thứ tự đúng từ trên xuống: Bước 2 (Chỉnh kênh), Bước 1 (Bật tivi), Bước 4 (Tắt tivi), Bước 3 (Âm lượng)
+            let orderScore = 0;
+            if (o1 === '2') orderScore += 10;
+            if (o2 === '1') orderScore += 10;
+            if (o3 === '4') orderScore += 10;
+            if (o4 === '3') orderScore += 10;
+            score += orderScore;
+
+            if (orderScore === 40) {
+                fb2.className = 'mt-3 text-sm font-bold text-emerald-700';
+                fb2.innerText = '✅ Xuất sắc! Thứ tự đúng là: 2 - 1 - 4 - 3 (Bật ti vi → Chỉnh kênh → Chỉnh âm lượng → Tắt ti vi).';
+            } else {
+                fb2.className = 'mt-3 text-sm font-bold text-rose-700';
+                fb2.innerText = `❌ Em đúng ${orderScore/10}/4 bước. Thứ tự đúng từ trên xuống dưới là: Bước 2 - Bước 1 - Bước 4 - Bước 3.`;
+            }
+
+            gameState.scores[3] = Math.max(gameState.scores[3], score);
+            gameState.completed[3] = true;
+            updateTotalScore();
+            playSound(score === 60 ? 'win' : 'correct');
+            document.getElementById('p3SubmitBtn').classList.add('hidden');
+            document.getElementById('p3DoneBtn').classList.remove('hidden');
+        }
+
+        // ================= PHẦN 4: ĐIỀN TỪ VÀO CHỖ TRỐNG =================
+        function renderPart4() {
+            const makeSelect1 = (id) => `
+                <select id="${id}" class="mx-1 px-2 py-1 rounded-lg border-2 border-purple-300 bg-purple-50 font-bold text-purple-900 text-sm focus:border-purple-600 outline-none">
+                    <option value="">-- chọn từ --</option>
+                    <option value="cáp truyền hình">cáp truyền hình</option>
+                    <option value="phát hình ảnh">phát hình ảnh</option>
+                    <option value="thu tín hiệu">thu tín hiệu</option>
+                    <option value="phát tín hiệu">phát tín hiệu</option>
+                </select>
+            `;
+
+            const makeSelect2 = (id) => `
+                <select id="${id}" class="mx-1 px-2 py-1 rounded-lg border-2 border-indigo-300 bg-indigo-50 font-bold text-indigo-900 text-sm focus:border-indigo-600 outline-none">
+                    <option value="">-- chọn từ --</option>
+                    <option value="ti vi">ti vi</option>
+                    <option value="chương trình truyền hình">chương trình truyền hình</option>
+                    <option value="thông tin giải trí">thông tin giải trí</option>
+                    <option value="chương trình giáo dục">chương trình giáo dục</option>
+                </select>
+            `;
+
+            const html = `
+                <div class="bg-white rounded-3xl p-5 sm:p-8 card-shadow animate-pop space-y-6">
+                    <div class="flex items-center justify-between">
+                        <span class="px-3 py-1 bg-purple-100 text-purple-800 font-bold rounded-xl text-sm">✍️ Phần 4: Điền Từ Vào Chỗ Trống</span>
+                    </div>
+
+                    <!-- Câu 13 -->
+                    <div class="bg-purple-50/50 p-4 sm:p-5 rounded-2xl border-2 border-purple-200">
+                        <h3 class="font-bold text-base sm:text-lg text-slate-800 mb-2">Câu 13: Chọn từ thích hợp để điền vào chỗ chấm:</h3>
+                        <p class="text-xs text-purple-700 font-semibold mb-3">Từ gợi ý: (cáp truyền hình, phát hình ảnh, thu tín hiệu, phát tín hiệu)</p>
+                        <div class="bg-white p-4 rounded-xl border border-purple-100 leading-loose text-sm sm:text-base font-medium text-slate-700">
+                            Đài truyền hình là nơi sản xuất các chương trình truyền hình, ${makeSelect1('f1-1')} truyền hình qua ăng-ten hoặc truyền qua ${makeSelect1('f1-2')}. Tivi là thiết bị ${makeSelect1('f1-3')} truyền hình, ${makeSelect1('f1-4')} trên màn hình và âm thanh ra loa.
+                        </div>
+                        <div id="p4-fb-1" class="hidden mt-3 text-sm font-bold"></div>
+                    </div>
+
+                    <!-- Câu 18 -->
+                    <div class="bg-indigo-50/50 p-4 sm:p-5 rounded-2xl border-2 border-indigo-200">
+                        <h3 class="font-bold text-base sm:text-lg text-slate-800 mb-2">Câu 18: Chọn các từ thích hợp để điền vào chỗ trống:</h3>
+                        <p class="text-xs text-indigo-700 font-semibold mb-3">Từ gợi ý: (Thông tin giải trí, chương trình truyền hình, chương trình giáo dục, ti vi)</p>
+                        <div class="bg-white p-4 rounded-xl border border-indigo-100 leading-loose text-sm sm:text-base font-medium text-slate-700 space-y-3">
+                            <p>• “Máy thu hình (còn gọi là ${makeSelect2('f2-1')}) dùng để xem các ${makeSelect2('f2-2')}. Nội dung chương trình truyền hình thường là: tin tức, ${makeSelect2('f2-3')} và một số ${makeSelect2('f2-4')}”.</p>
+                            <p>• “Máy thu hình (còn gọi là ${makeSelect2('f2-5')}) dùng để nghe các ${makeSelect2('f2-6')}. Nội dung chương trình truyền hình thường là: tin tức, thông tin giải trí và một số ${makeSelect2('f2-7')}”.</p>
+                        </div>
+                        <div id="p4-fb-2" class="hidden mt-3 text-sm font-bold"></div>
+                    </div>
+
+                    <div class="flex justify-end gap-3">
+                        <button id="p4SubmitBtn" onclick="checkPart4()" class="px-6 py-3 bg-gradient-to-r from-purple-500 to-indigo-600 text-white font-bold rounded-xl shadow-md btn-bounce">
+                            Kiểm tra bài làm ✨
+                        </button>
+                        <button id="p4DoneBtn" onclick="showMenu()" class="hidden px-6 py-3 bg-sky-600 text-white font-bold rounded-xl shadow-md btn-bounce">
+                            Quay lại Bản đồ 🏠
+                        </button>
+                    </div>
+                </div>
+            `;
+            document.getElementById('appContainer').innerHTML = html;
+        }
+
+        function checkPart4() {
+            const ans1 = ['phát tín hiệu', 'cáp truyền hình', 'thu tín hiệu', 'phát hình ảnh'];
+            const ans2 = ['ti vi', 'chương trình truyền hình', 'thông tin giải trí', 'chương trình giáo dục', 'ti vi', 'chương trình truyền hình', 'chương trình giáo dục'];
+
+            let score = 0;
+            let c1 = 0;
+            ans1.forEach((expected, i) => {
+                const el = document.getElementById(`f1-${i+1}`);
+                if (el.value === expected) {
+                    c1++;
+                    el.classList.add('border-emerald-500', 'bg-emerald-50', 'text-emerald-900');
+                } else {
+                    el.classList.add('border-rose-500', 'bg-rose-50', 'text-rose-900');
+                }
+            });
+
+            let c2 = 0;
+            ans2.forEach((expected, i) => {
+                const el = document.getElementById(`f2-${i+1}`);
+                if (el.value === expected) {
+                    c2++;
+                    el.classList.add('border-emerald-500', 'bg-emerald-50', 'text-emerald-900');
+                } else {
+                    el.classList.add('border-rose-500', 'bg-rose-50', 'text-rose-900');
+                }
+            });
+
+            score = (c1 + c2) * 10;
+
+            const fb1 = document.getElementById('p4-fb-1');
+            fb1.classList.remove('hidden');
+            fb1.className = `mt-3 text-sm font-bold ${c1 === 4 ? 'text-emerald-700' : 'text-rose-700'}`;
+            fb1.innerText = c1 === 4 ? '✅ Chính xác hoàn toàn!' : `💡 Đáp án đúng lần lượt: (1) phát tín hiệu → (2) cáp truyền hình → (3) thu tín hiệu → (4) phát hình ảnh.`;
+
+            const fb2 = document.getElementById('p4-fb-2');
+            fb2.classList.remove('hidden');
+            fb2.className = `mt-3 text-sm font-bold ${c2 === 7 ? 'text-emerald-700' : 'text-rose-700'}`;
+            fb2.innerText = c2 === 7 ? '✅ Tuyệt vời! Em điền đúng cả 7 chỗ trống.' : `💡 Đáp án đúng lần lượt: ti vi → chương trình truyền hình → thông tin giải trí → chương trình giáo dục → ti vi → chương trình truyền hình → chương trình giáo dục.`;
+
+            gameState.scores[4] = Math.max(gameState.scores[4], score);
+            gameState.completed[4] = true;
+            updateTotalScore();
+            playSound(score === 110 ? 'win' : 'correct');
+            document.getElementById('p4SubmitBtn').classList.add('hidden');
+            document.getElementById('p4DoneBtn').classList.remove('hidden');
+        }
+
+        // ================= PHẦN 5: NHÌN HÌNH ĐÈN HỌC & XỬ LÝ TÌNH HUỐNG =================
+        function renderPart5() {
+            const partsList = ["Đế đèn", "Công tắc đèn", "Bóng đèn", "Chụp (chao) đèn", "Thân đèn", "Dây nguồn"];
+            const makeLampSelect = (num) => {
+                let opts = `<option value="">-- Chọn bộ phận số ${num} --</option>`;
+                partsList.forEach(p => opts += `<option value="${p}">${p}</option>`);
+                return `<select id="lamp-${num}" class="w-full p-2 rounded-xl border-2 border-rose-200 bg-white font-bold text-slate-700 text-sm focus:border-rose-500 outline-none">${opts}</select>`;
+            };
+
+            const html = `
+                <div class="bg-white rounded-3xl p-5 sm:p-8 card-shadow animate-pop space-y-6">
+                    <div class="flex items-center justify-between">
+                        <span class="px-3 py-1 bg-rose-100 text-rose-800 font-bold rounded-xl text-sm">💡 Phần 5: Nhìn Hình & Tình Huống</span>
+                    </div>
+
+                    <!-- Câu 21: Nhận diện bộ phận đèn học bằng SVG minh họa trực quan -->
+                    <div class="bg-rose-50/50 p-4 sm:p-5 rounded-2xl border-2 border-rose-200">
+                        <h3 class="font-bold text-base sm:text-lg text-slate-800 mb-3">Câu 21: Quan sát hình đèn học sau và chọn tên gọi các bộ phận từ số 1 đến số 6:</h3>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+                            <!-- Hình vẽ SVG Đèn học có đánh số 1-6 chuẩn theo đề cương -->
+                            <div class="bg-white p-4 rounded-2xl border border-rose-100 flex justify-center">
+                                <svg viewBox="0 0 320 340" class="w-64 h-auto">
+                                    <!-- Dây nguồn (Số 6) -->
+                                    <path d="M 185 285 Q 240 295 270 280 T 300 295" fill="none" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
+                                    <rect x="295" y="288" width="14" height="12" rx="2" fill="#1e293b"/>
+                                    
+                                    <!-- Đế đèn (Số 1) -->
+                                    <ellipse cx="145" cy="295" rx="65" ry="22" fill="#2563eb"/>
+                                    <path d="M 85 292 Q 145 255 205 292 Z" fill="#3b82f6"/>
+                                    <path d="M 155 273 Q 190 278 205 292 L 165 298 Z" fill="#f59e0b"/>
+
+                                    <!-- Công tắc đèn (Số 2) -->
+                                    <rect x="115" y="263" width="18" height="10" rx="3" fill="#cbd5e1" stroke="#475569" stroke-width="1.5"/>
+                                    <circle cx="124" cy="260" r="6" fill="#94a3b8"/>
+
+                                    <!-- Thân đèn (Số 5) -->
+                                    <path d="M 165 268 C 175 200, 175 140, 135 105" fill="none" stroke="#64748b" stroke-width="14" stroke-linecap="round"/>
+                                    <path d="M 165 268 C 175 200, 175 140, 135 105" fill="none" stroke="#94a3b8" stroke-width="10" stroke-dasharray="4 4"/>
+
+                                    <!-- Chụp đèn (Số 4) -->
+                                    <path d="M 145 90 L 115 70 C 90 55, 55 95, 70 125 L 105 155 Z" fill="#84cc16" stroke="#4d7c0f" stroke-width="2"/>
+                                    <ellipse cx="87" cy="140" rx="36" ry="20" transform="rotate(-48 87 140)" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="2"/>
+
+                                    <!-- Bóng đèn (Số 3) -->
+                                    <circle cx="92" cy="135" r="14" fill="#fef08a" stroke="#eab308" stroke-width="1.5"/>
+
+                                    <!-- Nhãn số 1 đến 6 -->
+                                    <!-- 1: Đế đèn -->
+                                    <circle cx="215" cy="318" r="14" fill="#f97316"/><text x="215" y="323" text-anchor="middle" fill="white" font-weight="bold" font-size="14">1</text>
+                                    <line x1="202" y1="312" x2="185" y2="302" stroke="#f97316" stroke-width="2"/>
+
+                                    <!-- 2: Công tắc -->
+                                    <circle cx="85" cy="235" r="14" fill="#f97316"/><text x="85" y="240" text-anchor="middle" fill="white" font-weight="bold" font-size="14">2</text>
+                                    <line x1="97" y1="244" x2="115" y2="258" stroke="#f97316" stroke-width="2"/>
+
+                                    <!-- 3: Bóng đèn -->
+                                    <circle cx="42" cy="165" r="14" fill="#f97316"/><text x="42" y="170" text-anchor="middle" fill="white" font-weight="bold" font-size="14">3</text>
+                                    <line x1="55" y1="158" x2="82" y2="140" stroke="#f97316" stroke-width="2"/>
+
+                                    <!-- 4: Chụp đèn -->
+                                    <circle cx="85" cy="35" r="14" fill="#f97316"/><text x="85" y="40" text-anchor="middle" fill="white" font-weight="bold" font-size="14">4</text>
+                                    <line x1="88" y1="49" x2="95" y2="75" stroke="#f97316" stroke-width="2"/>
+
+                                    <!-- 5: Thân đèn -->
+                                    <circle cx="215" cy="165" r="14" fill="#f97316"/><text x="215" y="170" text-anchor="middle" fill="white" font-weight="bold" font-size="14">5</text>
+                                    <line x1="201" y1="168" x2="173" y2="175" stroke="#f97316" stroke-width="2"/>
+
+                                    <!-- 6: Dây nguồn -->
+                                    <circle cx="255" cy="245" r="14" fill="#f97316"/><text x="255" y="250" text-anchor="middle" fill="white" font-weight="bold" font-size="14">6</text>
+                                    <line x1="252" y1="259" x2="245" y2="283" stroke="#f97316" stroke-width="2"/>
+                                </svg>
+                            </div>
+
+                            <!-- Các ô chọn tên bộ phận -->
+                            <div class="space-y-2.5">
+                                <div class="flex items-center gap-2"><span class="w-7 h-7 rounded-full bg-orange-500 text-white font-bold flex items-center justify-center shrink-0 text-sm">1</span>${makeLampSelect(1)}</div>
+                                <div class="flex items-center gap-2"><span class="w-7 h-7 rounded-full bg-orange-500 text-white font-bold flex items-center justify-center shrink-0 text-sm">2</span>${makeLampSelect(2)}</div>
+                                <div class="flex items-center gap-2"><span class="w-7 h-7 rounded-full bg-orange-500 text-white font-bold flex items-center justify-center shrink-0 text-sm">3</span>${makeLampSelect(3)}</div>
+                                <div class="flex items-center gap-2"><span class="w-7 h-7 rounded-full bg-orange-500 text-white font-bold flex items-center justify-center shrink-0 text-sm">4</span>${makeLampSelect(4)}</div>
+                                <div class="flex items-center gap-2"><span class="w-7 h-7 rounded-full bg-orange-500 text-white font-bold flex items-center justify-center shrink-0 text-sm">5</span>${makeLampSelect(5)}</div>
+                                <div class="flex items-center gap-2"><span class="w-7 h-7 rounded-full bg-orange-500 text-white font-bold flex items-center justify-center shrink-0 text-sm">6</span>${makeLampSelect(6)}</div>
+                            </div>
+                        </div>
+                        <div id="p5-fb-lamp" class="hidden mt-3 text-sm font-bold"></div>
+                    </div>
+
+                    <!-- Thẻ lật ôn tập Câu 22, 23, 24 (Tự luận & Tình huống) -->
+                    <div class="space-y-4">
+                        <h3 class="font-bold text-base sm:text-lg text-slate-800">Thẻ Lật Luyện Nói & Xử Lý Tình Huống (Câu 22 – 24):</h3>
+                        <p class="text-xs text-slate-500">Em hãy tự trả lời trước, sau đó bấm nút <b>"Xem gợi ý đáp án"</b> để tự chấm điểm cho mình nhé!</p>
+
+                        <!-- Câu 22 -->
+                        <div class="p-4 rounded-2xl border-2 border-slate-200 bg-slate-50">
+                            <p class="font-bold text-slate-800 text-sm sm:text-base mb-2">Câu 22: Em hãy nêu các bước sử dụng quạt điện?</p>
+                            <button onclick="toggleCard('card-22')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-sky-100 text-sky-700 hover:bg-sky-200">👁️ Xem gợi ý đáp án</button>
+                            <div id="card-22" class="hidden mt-3 p-3 bg-white rounded-xl border border-sky-200 text-sm text-slate-700 space-y-1">
+                                <p><b>Bước 1:</b> Đặt quạt trên bề mặt phẳng, chắc chắn.</p>
+                                <p><b>Bước 2:</b> Bật quạt và chọn tốc độ quay của cánh quạt phù hợp.</p>
+                                <p><b>Bước 3:</b> Điều chỉnh hướng gió.</p>
+                                <p><b>Bước 4:</b> Tắt quạt khi không sử dụng.</p>
+                            </div>
+                        </div>
+
+                        <!-- Câu 23 -->
+                        <div class="p-4 rounded-2xl border-2 border-slate-200 bg-slate-50">
+                            <p class="font-bold text-slate-800 text-sm sm:text-base mb-2">Câu 23: Nam bật quạt bàn thì nghe thấy âm thanh lạ phát ra khi cánh quạt quay. Nam tắt quạt và tự tháo lồng quạt ra xem có vật gì vướng vào cánh quạt không. Em có nhận xét gì về việc làm của Nam? Nếu em là Nam em sẽ làm thế nào?</p>
+                            <button onclick="toggleCard('card-23')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-sky-100 text-sky-700 hover:bg-sky-200">👁️ Xem gợi ý đáp án</button>
+                            <div id="card-23" class="hidden mt-3 p-3 bg-white rounded-xl border border-sky-200 text-sm text-slate-700 space-y-1">
+                                <p>• <b>Nhận xét:</b> Việc Nam tắt quạt là đúng, nhưng tự ý tháo lồng quạt ra là <b>không nên và nguy hiểm</b> (vì quạt vẫn còn cắm điện, dễ bị điện giật hoặc làm hỏng quạt).</p>
+                                <p>• <b>Nếu là Nam:</b> Em sẽ tắt quạt, rút phích cắm (hoặc nhờ người lớn rút điện) và báo ngay cho người lớn trong gia đình kiểm tra, sửa chữa.</p>
+                            </div>
+                        </div>
+
+                        <!-- Câu 24 -->
+                        <div class="p-4 rounded-2xl border-2 border-slate-200 bg-slate-50">
+                            <p class="font-bold text-slate-800 text-sm sm:text-base mb-2">Câu 24: Nếu sử dụng sản phẩm công nghệ không đúng cách có thể gây ra điều gì? Khi có tình huống không an toàn xảy ra em làm thế nào?</p>
+                            <button onclick="toggleCard('card-24')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-sky-100 text-sky-700 hover:bg-sky-200">👁️ Xem gợi ý đáp án</button>
+                            <div id="card-24" class="hidden mt-3 p-3 bg-white rounded-xl border border-sky-200 text-sm text-slate-700 space-y-1">
+                                <p>• <b>Tác hại:</b> Có thể làm hỏng sản phẩm công nghệ và gây mất an toàn cho người sử dụng (điện giật, cháy nổ, bỏng, hại mắt...).</p>
+                                <p>• <b>Cách xử lý:</b> Ngừng sử dụng ngay lập tức, tránh xa khu vực nguy hiểm và báo ngay cho người lớn trong gia đình (hoặc thầy cô giáo) biết để xử lý.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end gap-3">
+                        <button id="p5SubmitBtn" onclick="checkPart5()" class="px-6 py-3 bg-gradient-to-r from-rose-500 to-pink-600 text-white font-bold rounded-xl shadow-md btn-bounce">
+                            Hoàn thành Phần 5 ✨
+                        </button>
+                        <button id="p5DoneBtn" onclick="showMenu()" class="hidden px-6 py-3 bg-sky-600 text-white font-bold rounded-xl shadow-md btn-bounce">
+                            Quay lại Bản đồ 🏠
+                        </button>
+                    </div>
+                </div>
+            `;
+            document.getElementById('appContainer').innerHTML = html;
+        }
+
+        function toggleCard(id) {
+            playSound('click');
+            const el = document.getElementById(id);
+            el.classList.toggle('hidden');
+        }
+
+        function checkPart5() {
+            const expectedLamp = {
+                1: "Đế đèn",
+                2: "Công tắc đèn",
+                3: "Bóng đèn",
+                4: "Chụp (chao) đèn",
+                5: "Thân đèn",
+                6: "Dây nguồn"
+            };
+
+            let correctCount = 0;
+            for (let i = 1; i <= 6; i++) {
+                const el = document.getElementById(`lamp-${i}`);
+                if (el.value === expectedLamp[i]) {
+                    correctCount++;
+                    el.classList.add('border-emerald-500', 'bg-emerald-50', 'text-emerald-900');
+                } else {
+                    el.classList.add('border-rose-500', 'bg-rose-50', 'text-rose-900');
+                }
+            }
+
+            // 60 điểm cho hình đèn học + 40 điểm thưởng hoàn thành thẻ tình huống
+            const score = correctCount * 10 + 40;
+            const fb = document.getElementById('p5-fb-lamp');
+            fb.classList.remove('hidden');
+            if (correctCount === 6) {
+                fb.className = 'mt-3 text-sm font-bold text-emerald-700';
+                fb.innerText = '✅ Xuất sắc! Em đã gọi đúng tên cả 6 bộ phận của đèn học.';
+            } else {
+                fb.className = 'mt-3 text-sm font-bold text-rose-700';
+                fb.innerText = `💡 Đáp án đúng: 1. Đế đèn | 2. Công tắc đèn | 3. Bóng đèn | 4. Chụp (chao) đèn | 5. Thân đèn | 6. Dây nguồn.`;
+            }
+
+            // Mở tất cả thẻ tình huống để học sinh đọc
+            ['card-22', 'card-23', 'card-24'].forEach(id => document.getElementById(id).classList.remove('hidden'));
+
+            gameState.scores[5] = Math.max(gameState.scores[5], score);
+            gameState.completed[5] = true;
+            updateTotalScore();
+            playSound('win');
+            document.getElementById('p5SubmitBtn').classList.add('hidden');
+            document.getElementById('p5DoneBtn').classList.remove('hidden');
+        }
+
+        // Khởi chạy màn hình bản đồ khi tải trang
+        window.onload = function() {
+            showMenu();
+        };
+    </script>
+</body>
+</html>
